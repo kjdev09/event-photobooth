@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export async function uploadSession(stripDataUrl) {
+export async function uploadSession(stripDataUrl, eventId = null) {
   const id = crypto.randomUUID();
 
   // Convert the data URL into a file-like blob
@@ -16,7 +16,7 @@ export async function uploadSession(stripDataUrl) {
   // 2. Record the session
   const { error: dbError } = await supabase
     .from("sessions")
-    .insert({ id, strip_path: path });
+    .insert({ id, strip_path: path, event_id: eventId });
   if (dbError) throw dbError;
 
   // 3. Build the links
@@ -25,6 +25,6 @@ export async function uploadSession(stripDataUrl) {
   return {
     id,
     imageUrl: data.publicUrl, // direct link to the image
-    link: `${window.location.origin}/?s=${id}`, // the guest page link (built in Step 8)
+    link: `${window.location.origin}/?s=${id}`, // the guest page link
   };
 }
