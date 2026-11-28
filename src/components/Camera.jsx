@@ -6,7 +6,7 @@ const PAUSE_AFTER_SHOT = 700; // ms
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export default function Camera() {
+export default function Camera({ onDone }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -121,9 +121,9 @@ export default function Camera() {
   }
 
   function switchCamera() {
-  setReady(false); // the new camera isn't ready yet
-  setFacingMode((m) => (m === "user" ? "environment" : "user"));
-}
+    setReady(false); // the new camera isn't ready yet
+    setFacingMode((m) => (m === "user" ? "environment" : "user"));
+  }
 
   if (error) return <p style={{ color: "red" }}>Camera error: {error}</p>;
 
@@ -209,7 +209,11 @@ export default function Camera() {
             {ready ? "Start" : "Starting camera..."}
           </button>
           {hasMultipleCameras && (
-            <button onClick={switchCamera} disabled={!ready} style={buttonStyle}>
+            <button
+              onClick={switchCamera}
+              disabled={!ready}
+              style={buttonStyle}
+            >
               Switch camera
             </button>
           )}
@@ -229,7 +233,11 @@ export default function Camera() {
           >
             {photos.map((src, i) => (
               <div key={i}>
-                <img src={src} alt={`Photo ${i + 1}`} style={{ width: "100%" }} />
+                <img
+                  src={src}
+                  alt={`Photo ${i + 1}`}
+                  style={{ width: "100%" }}
+                />
                 <button
                   onClick={() => retakeOne(i)}
                   style={{ fontSize: 16, padding: "6px 16px", marginTop: 6 }}
@@ -244,10 +252,7 @@ export default function Camera() {
             <button onClick={startSession} style={buttonStyle}>
               Retake all
             </button>
-            <button
-              onClick={() => console.log("Photos ready:", photos)}
-              style={buttonStyle}
-            >
+            <button onClick={() => onDone(photos)} style={buttonStyle}>
               Looks good!
             </button>
           </div>
