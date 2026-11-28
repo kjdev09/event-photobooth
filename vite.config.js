@@ -9,6 +9,5 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), basicSsl()],
-  server: { host: true},
-  base: '/event-photobooth/'
+  server: { host: true}
 })
