@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { buildStrip } from "../utils/buildStrip";
-import PrintPanel from "./PrintPanel";
 import { uploadSession } from "../utils/uploadSession";
+import { buildStrip, DEFAULT_LAYOUT } from "../utils/buildStrip";
 import QRCode from "qrcode";
+import PrintPanel from "./PrintPanel";
 
-export default function StripPreview({ photos, onBack }) {
+export default function StripPreview({ photos, event, onBack }) {
   const [strip, setStrip] = useState(null);
   const [showPrint, setShowPrint] = useState(false);
   const [session, setSession] = useState({ status: "uploading" });
@@ -13,16 +13,20 @@ export default function StripPreview({ photos, onBack }) {
     let cancelled = false;
 
     async function run() {
-      const url = await buildStrip(photos);
+      // The strip text now comes from the active event
+      const layout = {
+        ...DEFAULT_LAYOUT,
+        footerText: event?.footer_text || DEFAULT_LAYOUT.footerText,
+        footerSubtext: event?.footer_subtext || DEFAULT_LAYOUT.footerSubtext,
+      };
+
+      const url = await buildStrip(photos, layout);
       if (cancelled) return;
       setStrip(url);
 
       try {
-        const result = await uploadSession(url);
-        const qr = await QRCode.toDataURL(result.link, {
-          width: 300,
-          margin: 2,
-        });
+        const result = await uploadSession(url, event?.id);
+        const qr = await QRCode.toDataURL(result.link, { width: 300, margin: 2 });
         if (!cancelled) setSession({ status: "done", ...result, qr });
       } catch (err) {
         console.error("Upload failed:", err);
@@ -34,11 +38,12 @@ export default function StripPreview({ photos, onBack }) {
     return () => {
       cancelled = true;
     };
-  }, [photos]);
+  }, [photos, event]);
 
   const buttonStyle = { fontSize: 22, padding: "12px 28px", margin: "0 8px" };
 
   if (!strip) return <p>Creating your photo strip...</p>;
+
   if (showPrint) {
     return <PrintPanel strip={strip} onClose={() => setShowPrint(false)} />;
   }
@@ -49,24 +54,22 @@ export default function StripPreview({ photos, onBack }) {
       <img
         src={strip}
         alt="Photo strip"
-        style={{
-          maxHeight: "70vh",
-          maxWidth: "100%",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
-        }}
+        style={{ maxHeight: "70vh", maxWidth: "100%", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
       />
+
       <p style={{ fontSize: 16 }}>
         {session.status === "uploading" && "☁️ Saving to the cloud..."}
         {session.status === "done" && "✅ Saved to the cloud"}
-        {session.status === "error" &&
-          "⚠️ Cloud upload failed (you can still print or download)"}
+        {session.status === "error" && `⚠️ Cloud upload failed: ${session.message}`}
       </p>
+
       {session.status === "done" && (
         <div style={{ margin: "16px 0" }}>
           <img src={session.qr} alt="QR code" style={{ width: 180 }} />
           <p style={{ fontSize: 18, margin: 4 }}>📱 Scan to get your photos</p>
         </div>
       )}
+
       <div style={{ marginTop: 20 }}>
         <a href={strip} download="photo-strip.jpg">
           <button style={buttonStyle}>Download</button>

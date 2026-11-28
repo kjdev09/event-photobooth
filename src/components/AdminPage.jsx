@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../utils/supabase";
 import AdminLogin from "./AdminLogin";
+import EventsManager from "./EventsManager";
 
 export default function AdminPage() {
   const [auth, setAuth] = useState(undefined); // undefined = still checking
@@ -39,6 +40,7 @@ export default function AdminPage() {
       <p style={{ fontSize: 24 }}>
         Total sessions: <b>{count ?? "..."}</b>
       </p>
+      <EventsManager />
       <button onClick={() => supabase.auth.signOut()}
         style={{ fontSize: 18, padding: "8px 20px" }}>
         Sign out
