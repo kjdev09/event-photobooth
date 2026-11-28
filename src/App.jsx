@@ -1,3 +1,10 @@
+import Camera from "./components/Camera";
+
 export default function App() {
-  return <h1>Photo Booth</h1>;
+  return (
+    <div style={{ textAlign: "center" }}>
+      <h1>Photo Booth</h1>
+      <Camera />
+    </div>
+  );
 }
