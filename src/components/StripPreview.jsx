@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { buildStrip } from "../utils/buildStrip";
 import PrintPanel from "./PrintPanel";
 import { uploadSession } from "../utils/uploadSession";
+import QRCode from "qrcode";
 
 export default function StripPreview({ photos, onBack }) {
   const [strip, setStrip] = useState(null);
@@ -18,7 +19,11 @@ export default function StripPreview({ photos, onBack }) {
 
       try {
         const result = await uploadSession(url);
-        if (!cancelled) setSession({ status: "done", ...result });
+        const qr = await QRCode.toDataURL(result.link, {
+          width: 300,
+          margin: 2,
+        });
+        if (!cancelled) setSession({ status: "done", ...result, qr });
       } catch (err) {
         console.error("Upload failed:", err);
         if (!cancelled) setSession({ status: "error", message: err.message });
@@ -57,7 +62,10 @@ export default function StripPreview({ photos, onBack }) {
           "⚠️ Cloud upload failed (you can still print or download)"}
       </p>
       {session.status === "done" && (
-        <p style={{ fontSize: 14, wordBreak: "break-all" }}>{session.link}</p>
+        <div style={{ margin: "16px 0" }}>
+          <img src={session.qr} alt="QR code" style={{ width: 180 }} />
+          <p style={{ fontSize: 18, margin: 4 }}>📱 Scan to get your photos</p>
+        </div>
       )}
       <div style={{ marginTop: 20 }}>
         <a href={strip} download="photo-strip.jpg">
