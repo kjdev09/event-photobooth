@@ -1,23 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Camera from "./components/Camera";
 import StripPreview from "./components/StripPreview";
 import GuestPage from "./components/GuestPage";
 import AdminPage from "./components/AdminPage";
+import { supabase } from "./utils/supabase";
 
 export default function App() {
   const [photos, setPhotos] = useState(null);
+  const [event, setEvent] = useState(undefined); // undefined = loading, null = none
 
-  // If the URL has ?s=<id>, show the guest page instead of the booth
   const params = new URLSearchParams(window.location.search);
   const sessionId = params.get("s");
+  const isAdmin = params.has("admin");
+  const isBooth = !sessionId && !isAdmin;
+
+  // Booth only: load the active event
+  useEffect(() => {
+    if (!isBooth) return;
+    let cancelled = false;
+    async function load() {
+      const { data } = await supabase.rpc("get_active_event");
+      if (!cancelled) setEvent(data?.[0] ?? null);
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [isBooth]);
+
   if (sessionId) return <GuestPage id={sessionId} />;
-  if (params.has("admin")) return <AdminPage />;
+  if (isAdmin) return <AdminPage />;
+
+  if (event === undefined) return <p>Loading...</p>;
 
   return (
     <div style={{ textAlign: "center" }}>
-      <h1>Photo Booth</h1>
+      <h1>{event?.name ?? "Photo Booth"}</h1>
+      {!event && (
+        <p style={{ color: "crimson" }}>
+          No active event. Sessions won't be linked to an event. Set one in the admin page.
+        </p>
+      )}
       {photos ? (
-        <StripPreview photos={photos} onBack={() => setPhotos(null)} />
+        <StripPreview photos={photos} event={event} onBack={() => setPhotos(null)} />
       ) : (
         <Camera onDone={setPhotos} />
       )}

@@ -15,8 +15,8 @@ export async function uploadSession(stripDataUrl, eventId = null) {
 
   // 2. Record the session
   const { error: dbError } = await supabase
-    .from("sessions")
-    .insert({ id, strip_path: path, event_id: eventId });
+  .from("sessions")
+  .insert({ id, strip_path: path, event_id: eventId, size_bytes: blob.size });
   if (dbError) throw dbError;
 
   // 3. Build the links
