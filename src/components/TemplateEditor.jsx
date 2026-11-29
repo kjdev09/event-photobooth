@@ -1,11 +1,19 @@
+import CanvasEditor from "./CanvasEditor";
 import { useEffect, useState } from "react";
 import { supabase } from "../utils/supabase";
 import { buildStrip } from "../utils/buildStrip";
 import { samplePhotos } from "../utils/samplePhotos";
 import { uploadAsset } from "../utils/uploadAsset";
-import { createTemplate, changeLayout, LAYOUTS, THEMES, FONTS } from "../utils/templates";
+import {
+  createTemplate,
+  changeLayout,
+  LAYOUTS,
+  THEMES,
+  FONTS,
+} from "../utils/templates";
 
-const TOKEN_HELP = "Tip: {title} and {subtitle} are replaced by the event's strip text.";
+const TOKEN_HELP =
+  "Tip: {title} and {subtitle} are replaced by the event's strip text.";
 
 function Section({ title, children }) {
   return (
@@ -22,6 +30,7 @@ export default function TemplateEditor({ initial, vars, onDone }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [view, setView] = useState("preview"); // "preview" | "canvas"
 
   // Redraw the preview whenever the design changes
   useEffect(() => {
@@ -38,8 +47,10 @@ export default function TemplateEditor({ initial, vars, onDone }) {
 
   const setBackground = (patch) =>
     setSpec((s) => ({ ...s, background: { ...s.background, ...patch } }));
-  const setBorder = (patch) => setSpec((s) => ({ ...s, border: { ...s.border, ...patch } }));
-  const setLogo = (patch) => setSpec((s) => ({ ...s, logo: { ...s.logo, ...patch } }));
+  const setBorder = (patch) =>
+    setSpec((s) => ({ ...s, border: { ...s.border, ...patch } }));
+  const setLogo = (patch) =>
+    setSpec((s) => ({ ...s, logo: { ...s.logo, ...patch } }));
   const setText = (i, patch) =>
     setSpec((s) => ({
       ...s,
@@ -86,7 +97,13 @@ export default function TemplateEditor({ initial, vars, onDone }) {
     else onDone(true);
   }
 
-  const input = { fontSize: 16, padding: 6, margin: "4px 0", width: "100%", boxSizing: "border-box" };
+  const input = {
+    fontSize: 16,
+    padding: 6,
+    margin: "4px 0",
+    width: "100%",
+    boxSizing: "border-box",
+  };
   const small = { fontSize: 15, padding: "6px 14px", margin: 4 };
 
   return (
@@ -107,7 +124,11 @@ export default function TemplateEditor({ initial, vars, onDone }) {
 
         <label>
           Template name
-          <input value={name} onChange={(e) => setName(e.target.value)} style={input} />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            style={input}
+          />
         </label>
 
         <Section title="Layout">
@@ -155,12 +176,17 @@ export default function TemplateEditor({ initial, vars, onDone }) {
               accept="image/*"
               disabled={busy}
               onChange={(e) => {
-                pickImage(e.target.files[0], (url) => setBackground({ image: url }));
+                pickImage(e.target.files[0], (url) =>
+                  setBackground({ image: url }),
+                );
                 e.target.value = "";
               }}
             />
             {spec.background.image && (
-              <button style={small} onClick={() => setBackground({ image: null })}>
+              <button
+                style={small}
+                onClick={() => setBackground({ image: null })}
+              >
                 Remove image
               </button>
             )}
@@ -192,7 +218,9 @@ export default function TemplateEditor({ initial, vars, onDone }) {
               style={input}
             />
           ))}
-          <p style={{ fontSize: 13, color: "#666", margin: "4px 0" }}>{TOKEN_HELP}</p>
+          <p style={{ fontSize: 13, color: "#666", margin: "4px 0" }}>
+            {TOKEN_HELP}
+          </p>
           <select
             value={spec.texts[0]?.font}
             onChange={(e) => setAllTexts({ font: e.target.value })}
@@ -249,10 +277,42 @@ export default function TemplateEditor({ initial, vars, onDone }) {
         </div>
       </div>
 
-      {/* Live preview */}
+      {/* Right side: preview or drag-and-drop canvas */}
       <div style={{ flex: "1 1 260px", textAlign: "center" }}>
-        <h3>Preview</h3>
-        {preview ? (
+        <div style={{ marginBottom: 8 }}>
+          <button
+            onClick={() => setView("preview")}
+            style={{
+              fontSize: 16,
+              padding: "6px 18px",
+              fontWeight: view === "preview" ? "bold" : "normal",
+              borderBottom:
+                view === "preview"
+                  ? "3px solid #c2185b"
+                  : "3px solid transparent",
+            }}
+          >
+            Preview
+          </button>
+          <button
+            onClick={() => setView("canvas")}
+            style={{
+              fontSize: 16,
+              padding: "6px 18px",
+              fontWeight: view === "canvas" ? "bold" : "normal",
+              borderBottom:
+                view === "canvas"
+                  ? "3px solid #c2185b"
+                  : "3px solid transparent",
+            }}
+          >
+            Move &amp; resize
+          </button>
+        </div>
+
+        {view === "canvas" ? (
+          <CanvasEditor spec={spec} onChange={setSpec} vars={vars} />
+        ) : preview ? (
           <img
             src={preview}
             alt="Template preview"
