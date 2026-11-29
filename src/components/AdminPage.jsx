@@ -1,3 +1,4 @@
+import TemplatesManager from "./TemplatesManager";
 import { useEffect, useState } from "react";
 import { supabase } from "../utils/supabase";
 import AdminLogin from "./AdminLogin";
@@ -30,11 +31,20 @@ export default function AdminPage() {
     <div style={{ padding: 16, textAlign: "center" }}>
       <h1>Admin</h1>
       <div>
-        <button style={tabStyle("dashboard")} onClick={() => setTab("dashboard")}>
+        <button
+          style={tabStyle("dashboard")}
+          onClick={() => setTab("dashboard")}
+        >
           Dashboard
         </button>
         <button style={tabStyle("events")} onClick={() => setTab("events")}>
           Events
+        </button>
+        <button
+          style={tabStyle("templates")}
+          onClick={() => setTab("templates")}
+        >
+          Templates
         </button>
         <button
           style={{ fontSize: 18, padding: "8px 24px", margin: 4 }}
@@ -44,7 +54,9 @@ export default function AdminPage() {
         </button>
       </div>
 
-      {tab === "dashboard" ? <Dashboard /> : <EventsManager />}
+      {tab === "dashboard" && <Dashboard />}
+      {tab === "events" && <EventsManager />}
+      {tab === "templates" && <TemplatesManager />}
     </div>
   );
 }

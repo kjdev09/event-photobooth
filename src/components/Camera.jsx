@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-const PHOTO_COUNT = 4; // change to 3 if you prefer
 const COUNTDOWN_SECONDS = 3;
 const PAUSE_AFTER_SHOT = 700; // ms
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export default function Camera({ onDone }) {
+   export default function Camera({ onDone, photoCount = 4 }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -113,7 +112,7 @@ export default function Camera({ onDone }) {
 
   function startSession() {
     setPhotos([]);
-    captureShots(Array.from({ length: PHOTO_COUNT }, (_, i) => i));
+    captureShots(Array.from({ length: photoCount }, (_, i) => i));
   }
 
   function retakeOne(slot) {
@@ -183,7 +182,7 @@ export default function Camera({ onDone }) {
               textShadow: "0 0 8px rgba(0,0,0,0.8)",
             }}
           >
-            Photo {currentShot + 1} of {PHOTO_COUNT}
+            Photo {currentShot + 1} of {photoCount}
           </div>
         )}
 

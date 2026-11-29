@@ -4,6 +4,7 @@ import StripPreview from "./components/StripPreview";
 import GuestPage from "./components/GuestPage";
 import AdminPage from "./components/AdminPage";
 import { supabase } from "./utils/supabase";
+import { DEFAULT_TEMPLATE } from "./utils/templates";
 
 export default function App() {
   const [photos, setPhotos] = useState(null);
@@ -14,7 +15,7 @@ export default function App() {
   const isAdmin = params.has("admin");
   const isBooth = !sessionId && !isAdmin;
 
-  // Booth only: load the active event
+  // Booth only: load the active event (and its template)
   useEffect(() => {
     if (!isBooth) return;
     let cancelled = false;
@@ -33,6 +34,8 @@ export default function App() {
 
   if (event === undefined) return <p>Loading...</p>;
 
+  const template = event?.template ?? DEFAULT_TEMPLATE;
+
   return (
     <div style={{ textAlign: "center" }}>
       <h1>{event?.name ?? "Photo Booth"}</h1>
@@ -44,7 +47,7 @@ export default function App() {
       {photos ? (
         <StripPreview photos={photos} event={event} onBack={() => setPhotos(null)} />
       ) : (
-        <Camera onDone={setPhotos} />
+        <Camera onDone={setPhotos} photoCount={template.slots.length} />
       )}
     </div>
   );

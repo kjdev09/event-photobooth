@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { uploadSession } from "../utils/uploadSession";
-import { buildStrip, DEFAULT_LAYOUT } from "../utils/buildStrip";
+import { buildStrip } from "../utils/buildStrip";
+import { DEFAULT_TEMPLATE } from "../utils/templates";
 import QRCode from "qrcode";
 import PrintPanel from "./PrintPanel";
 
@@ -13,14 +14,12 @@ export default function StripPreview({ photos, event, onBack }) {
     let cancelled = false;
 
     async function run() {
-      // The strip text now comes from the active event
-      const layout = {
-        ...DEFAULT_LAYOUT,
-        footerText: event?.footer_text || DEFAULT_LAYOUT.footerText,
-        footerSubtext: event?.footer_subtext || DEFAULT_LAYOUT.footerSubtext,
-      };
+      const template = event?.template ?? DEFAULT_TEMPLATE;
+      const vars = event
+        ? { title: event.footer_text, subtitle: event.footer_subtext }
+        : { title: "Anna & Ben", subtitle: "Our Wedding Day" };
 
-      const url = await buildStrip(photos, layout);
+      const url = await buildStrip(photos, template, vars);
       if (cancelled) return;
       setStrip(url);
 
