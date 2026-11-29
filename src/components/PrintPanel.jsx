@@ -37,7 +37,14 @@ function Sheet({ paper, strip, size, ppi }) {
 }
 
 export default function PrintPanel({ strip, onClose }) {
-  const [paperKey, setPaperKey] = useState("4x6");
+  const [paperKey, setPaperKey] = useState(() => {
+    try {
+      const saved = localStorage.getItem("booth-paper");
+      return PAPER_SIZES[saved] ? saved : "4x6";
+    } catch {
+      return "4x6";
+    }
+  });
   const [size, setSize] = useState(null); // design size in inches
 
   // Measure the image to find out its physical size
@@ -45,7 +52,8 @@ export default function PrintPanel({ strip, onClose }) {
     let cancelled = false;
     const img = new Image();
     img.onload = () => {
-      if (!cancelled) setSize({ w: img.naturalWidth / DPI, h: img.naturalHeight / DPI });
+      if (!cancelled)
+        setSize({ w: img.naturalWidth / DPI, h: img.naturalHeight / DPI });
     };
     img.src = strip;
     return () => {
@@ -87,7 +95,14 @@ export default function PrintPanel({ strip, onClose }) {
         Paper size:{" "}
         <select
           value={paperKey}
-          onChange={(e) => setPaperKey(e.target.value)}
+          onChange={(e) => {
+            setPaperKey(e.target.value);
+            try {
+              localStorage.setItem("booth-paper", e.target.value);
+            } catch (err) {
+              console.warn("Could not remember paper size:", err);
+            }
+          }}
           style={{ fontSize: 18, padding: 6 }}
         >
           {Object.entries(PAPER_SIZES).map(([key, p]) => (

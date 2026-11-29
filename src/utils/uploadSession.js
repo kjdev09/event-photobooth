@@ -1,30 +1,28 @@
 import { supabase } from "./supabase";
 
-export async function uploadSession(stripDataUrl, eventId = null) {
+// Make the ID and guest link up front, so the QR code can show immediately
+export function newSession() {
   const id = crypto.randomUUID();
+  return { id, link: `${window.location.origin}/?s=${id}` };
+}
 
-  // Convert the data URL into a file-like blob
-  const blob = await (await fetch(stripDataUrl)).blob();
+const isDuplicate = (err) =>
+  String(err.statusCode) === "409" || /already exists/i.test(err.message ?? "");
 
-  // 1. Upload the image
+// Upload one saved session. Safe to run again after a partial failure.
+export async function uploadItem({ id, dataUrl, eventId }) {
+  const blob = await (await fetch(dataUrl)).blob();
   const path = `${id}/strip.jpg`;
+
   const { error: uploadError } = await supabase.storage
     .from("photos")
     .upload(path, blob, { contentType: "image/jpeg" });
-  if (uploadError) throw uploadError;
+  // "Already exists" means an earlier attempt got this far, which is fine
+  if (uploadError && !isDuplicate(uploadError)) throw uploadError;
 
-  // 2. Record the session
   const { error: dbError } = await supabase
-  .from("sessions")
-  .insert({ id, strip_path: path, event_id: eventId, size_bytes: blob.size });
-  if (dbError) throw dbError;
-
-  // 3. Build the links
-  const { data } = supabase.storage.from("photos").getPublicUrl(path);
-
-  return {
-    id,
-    imageUrl: data.publicUrl, // direct link to the image
-    link: `${window.location.origin}/?s=${id}`, // the guest page link
-  };
+    .from("sessions")
+    .insert({ id, strip_path: path, event_id: eventId, size_bytes: blob.size });
+  // 23505 = this session row already exists, which is also fine
+  if (dbError && dbError.code !== "23505") throw dbError;
 }

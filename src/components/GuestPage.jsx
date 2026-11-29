@@ -37,7 +37,18 @@ export default function GuestPage({ id }) {
 
   if (state.status === "loading") return <p>Loading your photos...</p>;
   if (state.status === "notfound")
-    return <p>Sorry, we couldn't find this photo session.</p>;
+    return (
+      <div style={{ textAlign: "center", padding: 24 }}>
+        <h2>We can't find these photos yet</h2>
+        <p>They may still be uploading. Please wait a minute and try again.</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={{ fontSize: 20, padding: "10px 24px" }}
+        >
+          Try again
+        </button>
+      </div>
+    );
 
   return (
     <div style={{ textAlign: "center", padding: 16 }}>

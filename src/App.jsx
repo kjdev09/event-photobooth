@@ -3,6 +3,7 @@ import Camera from "./components/Camera";
 import StripPreview from "./components/StripPreview";
 import GuestPage from "./components/GuestPage";
 import AdminPage from "./components/AdminPage";
+import BoothStatus from "./components/BoothStatus";
 import { supabase } from "./utils/supabase";
 import { DEFAULT_TEMPLATE } from "./utils/templates";
 
@@ -35,9 +36,17 @@ export default function App() {
   if (event === undefined) return <p>Loading...</p>;
 
   const template = event?.template ?? DEFAULT_TEMPLATE;
+  const firstSlot = template.slots[0];
 
   return (
-    <div style={{ textAlign: "center" }}>
+    <div
+      style={{
+        textAlign: "center",
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        touchAction: "manipulation", // stops double-tap zoom on tablets
+      }}
+    >
       <h1>{event?.name ?? "Photo Booth"}</h1>
       {!event && (
         <p style={{ color: "crimson" }}>
@@ -47,8 +56,13 @@ export default function App() {
       {photos ? (
         <StripPreview photos={photos} event={event} onBack={() => setPhotos(null)} />
       ) : (
-        <Camera onDone={setPhotos} photoCount={template.slots.length} />
+        <Camera
+          onDone={setPhotos}
+          photoCount={template.slots.length}
+          aspect={firstSlot.w / firstSlot.h}
+        />
       )}
+      <BoothStatus />
     </div>
   );
 }

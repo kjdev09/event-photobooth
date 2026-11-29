@@ -5,7 +5,7 @@ const PAUSE_AFTER_SHOT = 700; // ms
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-   export default function Camera({ onDone, photoCount = 4 }) {
+export default function Camera({ onDone, photoCount = 4, aspect }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -135,6 +135,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         style={{
           position: "relative",
           display: phase === "review" ? "none" : "block",
+          overflow: "hidden",
         }}
       >
         <video
@@ -149,7 +150,24 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
             transform: mirror ? "scaleX(-1)" : "none",
           }}
         />
-
+        {/* Framing guide: shows what part of the picture ends up in the photo */}
+        {aspect && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: "50%",
+              transform: "translateX(-50%)",
+              aspectRatio: String(aspect),
+              maxWidth: "100%",
+              boxSizing: "border-box",
+              border: "3px dashed rgba(255,255,255,0.9)",
+              boxShadow: "0 0 0 9999px rgba(0,0,0,0.45)",
+              pointerEvents: "none",
+            }}
+          />
+        )}
         {/* Countdown number */}
         {count && (
           <div
