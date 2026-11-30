@@ -5,21 +5,30 @@ const PAUSE_AFTER_SHOT = 700; // ms
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Size of the framing guide as a share of the camera picture.
-// Photos are cropped to fill each slot, so the guide shows that crop, centered.
-function guideStyle(slotAspect, videoAspect) {
-  if (slotAspect > videoAspect) {
-    // Slot is wider than the picture: full width, less height
-    return { width: "100%", height: `${(videoAspect / slotAspect) * 100}%` };
-  }
-  // Slot is taller than the picture: full height, less width
-  return { height: "100%", width: `${(slotAspect / videoAspect) * 100}%` };
+// Size of the framing guide as a share of the visible camera window.
+// slot = photo slot shape, frame = full camera picture, stage = visible window.
+function guideStyle(slot, frame, stage) {
+  // Work in units where the window is 1 wide and 1/stage tall.
+  // The video fills the window (object-fit: cover), so the whole camera
+  // picture is at least as big as the window in both directions.
+  const frameW = frame <= stage ? 1 : frame / stage;
+  const frameH = frame <= stage ? 1 / frame : 1 / stage;
+
+  // The strip crops the picture to the slot shape, centered
+  const guideW = slot > frame ? frameW : frameH * slot;
+  const guideH = slot > frame ? frameW / slot : frameH;
+
+  return {
+    width: `${Math.min(100, guideW * 100)}%`,
+    height: `${Math.min(100, guideH * stage * 100)}%`,
+  };
 }
 
 export default function Camera({ onDone, photoCount = 4, aspect }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const [videoAspect, setVideoAspect] = useState(16 / 9);
+  const stageRef = useRef(null);
+
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
   const [facingMode, setFacingMode] = useState("user"); // "user" = front, "environment" = rear
@@ -30,6 +39,9 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
   const [currentShot, setCurrentShot] = useState(0);
   const [photos, setPhotos] = useState([]);
   const [flash, setFlash] = useState(false);
+
+  const [videoAspect, setVideoAspect] = useState(16 / 9); // shape of the camera picture
+  const [stageAspect, setStageAspect] = useState(16 / 9); // shape of the visible window
 
   // Only mirror the front camera (the rear camera should look natural)
   const mirror = facingMode === "user";
@@ -73,6 +85,9 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
   }, [facingMode]);
+
+  // Keep track of the camera picture's shape (changes when the camera
+  // starts, switches, or the phone rotates)
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -90,6 +105,21 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
       video.removeEventListener("resize", update);
     };
   }, []);
+
+  // Measure the visible camera window (changes with screen size and rotation)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth && el.clientHeight) {
+        setStageAspect(el.clientWidth / el.clientHeight);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   function takePhoto() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -166,6 +196,7 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
     <div className="booth">
       {/* Camera window: hidden during review, but kept mounted so the camera keeps running */}
       <div
+        ref={stageRef}
         className="stage"
         style={{ display: phase === "review" ? "none" : "block" }}
       >
@@ -182,7 +213,7 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
         {aspect && (
           <div
             className="frame-guide"
-            style={guideStyle(aspect, videoAspect)}
+            style={guideStyle(aspect, videoAspect, stageAspect)}
           />
         )}
 
@@ -244,7 +275,15 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
           <div className="review-grid">
             {photos.map((src, i) => (
               <figure key={i}>
-                <img src={src} alt={`Photo ${i + 1}`} />
+                <img
+                  src={src}
+                  alt={`Photo ${i + 1}`}
+                  style={
+                    aspect
+                      ? { aspectRatio: String(aspect), objectFit: "cover" }
+                      : undefined
+                  }
+                />
                 <button className="quiet" onClick={() => retakeOne(i)}>
                   Retake photo {i + 1}
                 </button>

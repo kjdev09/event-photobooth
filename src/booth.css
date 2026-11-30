@@ -81,9 +81,18 @@ button {
   animation: pop 0.9s ease-out both;
 }
 @keyframes pop {
-  0% { transform: scale(0.4); opacity: 0; }
-  25% { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* ---------- Progress dots ---------- */
@@ -100,8 +109,12 @@ button {
   border: var(--outline);
   border-radius: 50%;
 }
-.dot.done { background: var(--mint); }
-.dot.now { background: var(--bubblegum); }
+.dot.done {
+  background: var(--mint);
+}
+.dot.now {
+  background: var(--bubblegum);
+}
 
 /* ---------- Controls and notices ---------- */
 .controls {
@@ -126,8 +139,13 @@ button {
   border-radius: 20px;
   box-shadow: var(--shadow);
 }
-.notice.error { background: #ffd1d9; }
-.notice .detail { font-size: 0.9rem; color: var(--muted); }
+.notice.error {
+  background: #ffd1d9;
+}
+.notice .detail {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
 
 /* ---------- Review ---------- */
 .review-grid {
@@ -135,7 +153,9 @@ button {
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
-.review-grid figure { margin: 0; }
+.review-grid figure {
+  margin: 0;
+}
 .review-grid img {
   display: block;
   width: 100%;
@@ -179,8 +199,12 @@ button {
   animation: slide-out 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes slide-out {
-  from { transform: translateY(-105%); }
-  to { transform: none; }
+  from {
+    transform: translateY(-105%);
+  }
+  to {
+    transform: none;
+  }
 }
 .side {
   display: flex;
@@ -216,10 +240,18 @@ button {
   border: var(--outline);
   border-radius: 18px;
 }
-.status.saving { background: var(--sky-soft); }
-.status.saved { background: var(--mint); }
-.status.queued { background: var(--sunshine-soft); }
-.status.error { background: #ffd1d9; }
+.status.saving {
+  background: var(--sky-soft);
+}
+.status.saved {
+  background: var(--mint);
+}
+.status.queued {
+  background: var(--sunshine-soft);
+}
+.status.error {
+  background: #ffd1d9;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -233,13 +265,28 @@ button {
   font-size: 0.95rem;
   color: var(--muted);
 }
-.booth-status p { margin: 6px auto; }
-.booth-status .warn { color: #b3261e; font-weight: 600; }
-.booth-status .wait { color: #8a5a00; font-weight: 600; }
+.booth-status p {
+  margin: 6px auto;
+}
+.booth-status .warn {
+  color: #b3261e;
+  font-weight: 600;
+}
+.booth-status .wait {
+  color: #8a5a00;
+  font-weight: 600;
+}
 .booth-status button {
   padding: 2px 14px;
   font-size: 0.95rem;
   box-shadow: 2px 2px 0 var(--ink);
+}
+/* Phones: keep the live camera shorter so the Start button stays on screen */
+@media (max-width: 700px) {
+  .stage-video {
+    max-height: 55vh;
+    object-fit: cover;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
