@@ -81,63 +81,79 @@ export default function EventsManager() {
     reload();
   }
 
-  const input = { fontSize: 16, padding: 8, margin: 4, width: 240, maxWidth: "90%" };
-  const small = { fontSize: 15, padding: "6px 14px", marginLeft: 8 };
-
   return (
-    <div style={{ maxWidth: 700, margin: "24px auto", textAlign: "left" }}>
-      <h2>Events</h2>
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
+    <div>
+      <section className="panel">
+        <h2>Events</h2>
+        {error && <p className="msg error">{error}</p>}
 
-      {loading ? (
-        <p>Loading events...</p>
-      ) : events.length === 0 ? (
-        <p>No events yet. Create your first one below.</p>
-      ) : (
-        events.map((ev) => (
-          <div
-            key={ev.id}
-            style={{
-              border: "1px solid #ccc",
-              borderRadius: 8,
-              padding: 12,
-              margin: "10px 0",
-              background: ev.is_active ? "#eefbea" : "transparent",
-            }}
-          >
-            <b style={{ fontSize: 18 }}>{ev.name}</b>
-            {ev.is_active && <span style={{ marginLeft: 8 }}>✅ Active</span>}
-            <div style={{ fontSize: 14, color: "#666", margin: "4px 0" }}>
-              {ev.event_date ?? "No date"} · {counts[ev.id] ?? 0} sessions
-              <br />
-              Strip text: "{ev.footer_text}" / "{ev.footer_subtext}"
+        {loading ? (
+          <p>Loading events...</p>
+        ) : events.length === 0 ? (
+          <p className="empty">No events yet. Create your first one below.</p>
+        ) : (
+          events.map((ev) => (
+            <div key={ev.id} className={"item" + (ev.is_active ? " active" : "")}>
+              <h3>{ev.name}</h3>
+              {ev.is_active && <span className="pill">Active</span>}
+              <p className="meta">
+                {ev.event_date ?? "No date"} · {counts[ev.id] ?? 0} sessions
+                <br />
+                Strip text: "{ev.footer_text}" and "{ev.footer_subtext}"
+              </p>
+              <div className="buttons">
+                {!ev.is_active && (
+                  <button onClick={() => makeActive(ev.id)}>Make active</button>
+                )}
+                <button className="quiet" onClick={() => removeEvent(ev)}>
+                  Delete
+                </button>
+              </div>
             </div>
-            {!ev.is_active && (
-              <button onClick={() => makeActive(ev.id)} style={small}>
-                Make active
-              </button>
-            )}
-            <button onClick={() => removeEvent(ev)} style={{ ...small, marginLeft: ev.is_active ? 0 : 8 }}>
-              Delete
-            </button>
-          </div>
-        ))
-      )}
+          ))
+        )}
+      </section>
 
-      <h3>New event</h3>
-      <input placeholder="Event name (e.g. Anna & Ben's Wedding)" value={form.name}
-        onChange={(e) => setForm({ ...form, name: e.target.value })} style={input} />
-      <input placeholder="Strip title (e.g. Anna & Ben)" value={form.footer_text}
-        onChange={(e) => setForm({ ...form, footer_text: e.target.value })} style={input} />
-      <input placeholder="Strip subtitle (e.g. 12.06.2027)" value={form.footer_subtext}
-        onChange={(e) => setForm({ ...form, footer_subtext: e.target.value })} style={input} />
-      <input type="date" value={form.event_date}
-        onChange={(e) => setForm({ ...form, event_date: e.target.value })} style={input} />
-      <br />
-      <button onClick={createEvent} disabled={!form.name.trim()}
-        style={{ fontSize: 18, padding: "8px 24px", margin: 4 }}>
-        Create event
-      </button>
+      <section className="panel">
+        <h2>New event</h2>
+        <div className="form-grid">
+          <label className="field">
+            Event name
+            <input
+              placeholder="Kenneth & Vanessa's wedding"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            Strip title
+            <input
+              placeholder="Kenneth & Vanessa"
+              value={form.footer_text}
+              onChange={(e) => setForm({ ...form, footer_text: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            Strip subtitle
+            <input
+              placeholder="12.12.2026"
+              value={form.footer_subtext}
+              onChange={(e) => setForm({ ...form, footer_subtext: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            Event date
+            <input
+              type="date"
+              value={form.event_date}
+              onChange={(e) => setForm({ ...form, event_date: e.target.value })}
+            />
+          </label>
+        </div>
+        <button className="primary" onClick={createEvent} disabled={!form.name.trim()}>
+          Create event
+        </button>
+      </section>
     </div>
   );
 }

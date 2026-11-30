@@ -42,8 +42,8 @@ export default function TemplatesManager() {
   // Text shown in previews comes from the active event
   const vars = useMemo(
     () => ({
-      title: active?.footer_text || "Anna & Ben",
-      subtitle: active?.footer_subtext ?? "Our Wedding Day",
+      title: active?.footer_text || "Kenneth & Vanessa",
+      subtitle: active?.footer_subtext ?? "12.12.2026",
     }),
     [active]
   );
@@ -91,67 +91,49 @@ export default function TemplatesManager() {
     );
   }
 
-  const small = { fontSize: 15, padding: "6px 14px", margin: 4 };
-
   return (
-    <div style={{ maxWidth: 900, margin: "24px auto", textAlign: "left" }}>
+    <section className="panel">
       <h2>Templates</h2>
-      <p style={{ color: "#666" }}>
+      <p className="empty">
         Active event: <b>{active?.name ?? "none"}</b>. Events without a template use the
         built-in classic strip.
       </p>
 
-      <button
-        onClick={() => setEditing({ initial: null })}
-        style={{ fontSize: 18, padding: "8px 24px" }}
-      >
-        + New template
+      <button className="primary" onClick={() => setEditing({ initial: null })}>
+        New template
       </button>
 
-      {(message || result?.error) && (
-        <p style={{ color: "crimson" }}>{message || result.error}</p>
-      )}
+      {(message || result?.error) && <p className="msg error">{message || result.error}</p>}
 
       {loading ? (
         <p>Loading templates...</p>
       ) : result.templates.length === 0 ? (
-        <p>No templates yet. Create your first one.</p>
+        <p className="empty">No templates yet. Create your first one.</p>
       ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 16 }}>
+        <div className="template-grid">
           {result.templates.map((t) => {
             const users = result.events.filter((e) => e.template_id === t.id);
             const inUse = users.some((e) => e.is_active);
             return (
-              <div
-                key={t.id}
-                style={{
-                  border: "1px solid #ccc",
-                  borderRadius: 8,
-                  padding: 12,
-                  background: inUse ? "#eefbea" : "transparent",
-                }}
-              >
+              <div key={t.id} className={"item" + (inUse ? " active" : "")}>
                 <TemplateThumb spec={t.spec} vars={vars} />
-                <div style={{ marginTop: 8 }}>
-                  <b>{t.name}</b>
-                  {inUse && <span> ✅ Active event</span>}
-                </div>
-                <div style={{ fontSize: 13, color: "#666" }}>
+                <p className="meta" style={{ marginBottom: 6 }}>
+                  <b style={{ color: "var(--ink)" }}>{t.name}</b>
+                  {inUse && <span className="pill">Active event</span>}
+                  <br />
                   Used by: {users.length ? users.map((e) => e.name).join(", ") : "no event"}
-                </div>
-                <div style={{ marginTop: 6 }}>
-                  <button style={small} onClick={() => setEditing({ initial: t })}>
-                    Edit
-                  </button>
-                  <button style={small} onClick={() => duplicate(t)}>
+                </p>
+                <div className="buttons">
+                  <button onClick={() => setEditing({ initial: t })}>Edit</button>
+                  <button className="quiet" onClick={() => duplicate(t)}>
                     Duplicate
                   </button>
                   {!inUse && (
-                    <button style={small} onClick={() => assignToActive(t)}>
+                    <button className="quiet" onClick={() => assignToActive(t)}>
                       Use for active event
                     </button>
                   )}
-                  <button style={small} onClick={() => remove(t)}>
+                  <button className="quiet" onClick={() => remove(t)}>
                     Delete
                   </button>
                 </div>
@@ -160,6 +142,6 @@ export default function TemplatesManager() {
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }

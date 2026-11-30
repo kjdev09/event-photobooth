@@ -5,19 +5,11 @@ import Gallery from "./Gallery";
 
 const FREE_LIMIT_BYTES = 1024 ** 3; // Supabase free plan: 1 GB of file storage
 
-function Card({ label, children }) {
+function Stat({ label, tone, children }) {
   return (
-    <div
-      style={{
-        flex: "1 1 180px",
-        border: "1px solid #ccc",
-        borderRadius: 8,
-        padding: 14,
-        margin: 6,
-      }}
-    >
-      <div style={{ fontSize: 14, color: "#666" }}>{label}</div>
-      <div style={{ fontSize: 28, fontWeight: "bold" }}>{children}</div>
+    <div className={`stat ${tone}`}>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{children}</div>
     </div>
   );
 }
@@ -82,14 +74,10 @@ export default function Dashboard() {
   const usedPercent = Math.min(100, ((stats?.bytes ?? 0) / FREE_LIMIT_BYTES) * 100);
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: 16, textAlign: "left" }}>
-      <label style={{ fontSize: 18 }}>
-        Event:{" "}
-        <select
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          style={{ fontSize: 18, padding: 6 }}
-        >
+    <div>
+      <label className="field inline">
+        Event
+        <select value={eventId} onChange={(e) => setEventId(e.target.value)}>
           <option value="all">All events</option>
           {events.map((ev) => (
             <option key={ev.id} value={ev.id}>
@@ -100,74 +88,69 @@ export default function Dashboard() {
         </select>
       </label>
 
-      {stats?.error && <p style={{ color: "crimson" }}>{stats.error}</p>}
+      {stats?.error && <p className="msg error">{stats.error}</p>}
 
-      <div style={{ display: "flex", flexWrap: "wrap", margin: "12px -6px" }}>
-        <Card label="Sessions">{loading ? "..." : stats.total}</Card>
-        <Card label="Storage used">
+      <div className="stats">
+        <Stat label="Sessions" tone="sky">
+          {loading ? "..." : stats.total}
+        </Stat>
+
+        <Stat label="Storage used" tone="sun">
           {loading ? "..." : formatBytes(stats.bytes)}
-          <div style={{ background: "#eee", height: 8, borderRadius: 4, marginTop: 6 }}>
+          <div className="meter">
             <div
-              style={{
-                width: `${usedPercent}%`,
-                height: 8,
-                borderRadius: 4,
-                background: usedPercent > 80 ? "crimson" : "#4caf50",
-              }}
+              className={"meter-fill" + (usedPercent > 80 ? " hot" : "")}
+              style={{ width: `${usedPercent}%` }}
             />
           </div>
-          <div style={{ fontSize: 12, fontWeight: "normal", color: "#666" }}>
-            of 1 GB free plan ({usedPercent.toFixed(1)}%)
-          </div>
-        </Card>
-        <Card label="Busiest hour">
+          <div className="stat-sub">of 1 GB free plan ({usedPercent.toFixed(1)}%)</div>
+        </Stat>
+
+        <Stat label="Busiest hour" tone="mint">
           {loading || !peak
-            ? "—"
+            ? "None yet"
             : new Date(peak.hour).toLocaleTimeString([], { hour: "numeric" })}
-          {peak && (
-            <div style={{ fontSize: 12, fontWeight: "normal", color: "#666" }}>
-              {peak.sessions} sessions
-            </div>
-          )}
-        </Card>
+          {peak && <div className="stat-sub">{peak.sessions} sessions</div>}
+        </Stat>
       </div>
 
-      <h2>Sessions per hour</h2>
-      {hourly.length === 0 ? (
-        <p>No data yet.</p>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 4, minHeight: 160 }}>
+      <section className="panel">
+        <h2>Sessions per hour</h2>
+        {hourly.length === 0 ? (
+          <p className="empty">
+            No sessions yet. Run a session on the booth and it will show up here.
+          </p>
+        ) : (
+          <div className="chart">
             {hourly.map((h) => {
               const d = new Date(h.hour);
               return (
-                <div key={h.hour} style={{ flex: 1, minWidth: 36, textAlign: "center" }}>
-                  <div style={{ fontSize: 12 }}>{h.sessions}</div>
+                <div className="bar-col" key={h.hour}>
+                  <div className="bar-count">{h.sessions}</div>
                   <div
-                    style={{
-                      height: (Number(h.sessions) / maxCount) * 100,
-                      background: "#c2185b",
-                      borderRadius: "3px 3px 0 0",
-                    }}
+                    className="bar"
+                    style={{ height: Math.max(6, (Number(h.sessions) / maxCount) * 100) }}
                   />
-                  <div style={{ fontSize: 11 }}>
+                  <div className="bar-time">
                     {d.toLocaleTimeString([], { hour: "numeric" })}
                   </div>
-                  <div style={{ fontSize: 10, color: "#888" }}>
+                  <div className="bar-date">
                     {d.toLocaleDateString([], { month: "short", day: "numeric" })}
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
-      <Gallery
-        key={eventId}
-        eventId={eventId}
-        onChanged={() => setReloadKey((k) => k + 1)}
-      />
+      <section className="panel">
+        <Gallery
+          key={eventId}
+          eventId={eventId}
+          onChanged={() => setReloadKey((k) => k + 1)}
+        />
+      </section>
     </div>
   );
 }

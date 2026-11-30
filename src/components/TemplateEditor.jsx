@@ -17,9 +17,9 @@ const TOKEN_HELP =
 
 function Section({ title, children }) {
   return (
-    <div style={{ borderTop: "1px solid #ddd", padding: "10px 0" }}>
-      <b>{title}</b>
-      <div style={{ marginTop: 6 }}>{children}</div>
+    <div className="section">
+      <h3>{title}</h3>
+      <div>{children}</div>
     </div>
   );
 }
@@ -279,32 +279,16 @@ export default function TemplateEditor({ initial, vars, onDone }) {
 
       {/* Right side: preview or drag-and-drop canvas */}
       <div style={{ flex: "1 1 260px", textAlign: "center" }}>
-        <div style={{ marginBottom: 8 }}>
+        <div className="tabs" style={{ marginBottom: 12 }}>
           <button
+            className={"tab" + (view === "preview" ? " on" : "")}
             onClick={() => setView("preview")}
-            style={{
-              fontSize: 16,
-              padding: "6px 18px",
-              fontWeight: view === "preview" ? "bold" : "normal",
-              borderBottom:
-                view === "preview"
-                  ? "3px solid #c2185b"
-                  : "3px solid transparent",
-            }}
           >
             Preview
           </button>
           <button
+            className={"tab" + (view === "canvas" ? " on" : "")}
             onClick={() => setView("canvas")}
-            style={{
-              fontSize: 16,
-              padding: "6px 18px",
-              fontWeight: view === "canvas" ? "bold" : "normal",
-              borderBottom:
-                view === "canvas"
-                  ? "3px solid #c2185b"
-                  : "3px solid transparent",
-            }}
           >
             Move &amp; resize
           </button>
