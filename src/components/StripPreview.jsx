@@ -34,13 +34,20 @@ export default function StripPreview({ photos, event, onBack }) {
       setSession({ status: "saving", id, link, qr });
 
       try {
-        await enqueue({ id, dataUrl: url, eventId: event?.id ?? null, createdAt: Date.now() });
+        await enqueue({
+          id,
+          dataUrl: url,
+          eventId: event?.id ?? null,
+          createdAt: Date.now(),
+        });
         await flushQueue();
         const waiting = await isPending(id);
-        if (!cancelled) setSession({ status: waiting ? "queued" : "saved", id, link, qr });
+        if (!cancelled)
+          setSession({ status: waiting ? "queued" : "saved", id, link, qr });
       } catch (err) {
         console.error("Saving failed:", err);
-        if (!cancelled) setSession({ status: "error", message: err.message, id, link, qr });
+        if (!cancelled)
+          setSession({ status: "error", message: err.message, id, link, qr });
       }
     }
 
@@ -55,7 +62,8 @@ export default function StripPreview({ photos, event, onBack }) {
     if (session.status !== "queued") return;
     const id = session.id;
     const timer = setInterval(async () => {
-      if (!(await isPending(id))) setSession((s) => ({ ...s, status: "saved" }));
+      if (!(await isPending(id)))
+        setSession((s) => ({ ...s, status: "saved" }));
     }, 4000);
     return () => clearInterval(timer);
   }, [session.status, session.id]);
@@ -76,48 +84,57 @@ export default function StripPreview({ photos, event, onBack }) {
     };
   }, [onBack]);
 
-  const buttonStyle = { fontSize: 22, padding: "12px 28px", margin: "0 8px" };
-
-  if (!strip) return <p>Creating your photo strip...</p>;
+  if (!strip) {
+    return (
+      <div className="notice">
+        <h2>Making your photo strip...</h2>
+      </div>
+    );
+  }
 
   if (showPrint) {
     return <PrintPanel strip={strip} onClose={() => setShowPrint(false)} />;
   }
 
   return (
-    <div>
-      <h2>Your photo strip!</h2>
-      <img
-        src={strip}
-        alt="Photo strip"
-        style={{ maxHeight: "70vh", maxWidth: "100%", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
-      />
-
-      <p style={{ fontSize: 16 }}>
-        {session.status === "saving" && "☁️ Saving to the cloud..."}
-        {session.status === "saved" && "✅ Saved to the cloud"}
-        {session.status === "queued" &&
-          "📡 No connection yet. Your photos are safe and will upload automatically. Your QR link will work as soon as they do."}
-        {session.status === "error" && `⚠️ Could not save: ${session.message}`}
-      </p>
-
-      {session.qr && session.status !== "error" && (
-        <div style={{ margin: "16px 0" }}>
-          <img src={session.qr} alt="QR code" style={{ width: 180 }} />
-          <p style={{ fontSize: 18, margin: 4 }}>📱 Scan to get your photos</p>
+    <div className="result">
+      <div>
+        {/* The strip slides out from under this slot */}
+        <div className="print-slot" />
+        <div className="strip-window">
+          <img className="strip-img" src={strip} alt="Your photo strip" />
         </div>
-      )}
+      </div>
 
-      <div style={{ marginTop: 20 }}>
-        <a href={strip} download="photo-strip.jpg">
-          <button style={buttonStyle}>Download</button>
-        </a>
-        <button onClick={() => setShowPrint(true)} style={buttonStyle}>
-          Print
-        </button>
-        <button onClick={onBack} style={buttonStyle}>
-          New session
-        </button>
+      <div className="side">
+        <h2>Your photo strip!</h2>
+
+        {session.qr && session.status !== "error" && (
+          <div className="qr-card">
+            <img src={session.qr} alt="QR code for your photos" />
+            <p>Scan to get your photos</p>
+          </div>
+        )}
+
+        <div className={`status ${session.status}`}>
+          {session.status === "saving" && "Saving to the cloud..."}
+          {session.status === "saved" && "Saved to the cloud"}
+          {session.status === "queued" &&
+            "No connection yet. Your photos are safe and will upload automatically. Your QR link will work as soon as they do."}
+          {session.status === "error" && `Could not save: ${session.message}`}
+        </div>
+
+        <div className="actions">
+          <button className="primary" onClick={() => setShowPrint(true)}>
+            Print
+          </button>
+          <a href={strip} download="photo-strip.jpg">
+            <button className="quiet">Download</button>
+          </a>
+          <button className="quiet" onClick={onBack}>
+            New session
+          </button>
+        </div>
       </div>
     </div>
   );

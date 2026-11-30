@@ -47,14 +47,21 @@ export default function App() {
         touchAction: "manipulation", // stops double-tap zoom on tablets
       }}
     >
-      <h1>{event?.name ?? "Photo Booth"}</h1>
+      <h1 className="booth-title">{event?.name ?? "Photo Booth"}</h1>
       {!event && (
-        <p style={{ color: "crimson" }}>
-          No active event. Sessions won't be linked to an event. Set one in the admin page.
-        </p>
+        <div className="notice error">
+          <p>
+            No active event is set, so sessions won't be linked to an event.
+            Choose one in the admin page, under Events.
+          </p>
+        </div>
       )}
       {photos ? (
-        <StripPreview photos={photos} event={event} onBack={() => setPhotos(null)} />
+        <StripPreview
+          photos={photos}
+          event={event}
+          onBack={() => setPhotos(null)}
+        />
       ) : (
         <Camera
           onDone={setPhotos}

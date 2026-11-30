@@ -5,10 +5,21 @@ const PAUSE_AFTER_SHOT = 700; // ms
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Size of the framing guide as a share of the camera picture.
+// Photos are cropped to fill each slot, so the guide shows that crop, centered.
+function guideStyle(slotAspect, videoAspect) {
+  if (slotAspect > videoAspect) {
+    // Slot is wider than the picture: full width, less height
+    return { width: "100%", height: `${(videoAspect / slotAspect) * 100}%` };
+  }
+  // Slot is taller than the picture: full height, less width
+  return { height: "100%", width: `${(slotAspect / videoAspect) * 100}%` };
+}
+
 export default function Camera({ onDone, photoCount = 4, aspect }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-
+  const [videoAspect, setVideoAspect] = useState(16 / 9);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
   const [facingMode, setFacingMode] = useState("user"); // "user" = front, "environment" = rear
@@ -20,7 +31,7 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
   const [photos, setPhotos] = useState([]);
   const [flash, setFlash] = useState(false);
 
-  // Only mirror the front camera (rear camera should look natural)
+  // Only mirror the front camera (the rear camera should look natural)
   const mirror = facingMode === "user";
 
   // Start (or restart) the camera whenever facingMode changes
@@ -46,7 +57,6 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
         videoRef.current.srcObject = s;
         await videoRef.current.play();
 
-        // Labels/devices are only listed after permission is granted
         const devices = await navigator.mediaDevices.enumerateDevices();
         const cams = devices.filter((d) => d.kind === "videoinput");
         setHasMultipleCameras(cams.length > 1);
@@ -63,7 +73,23 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
   }, [facingMode]);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
 
+    const update = () => {
+      if (video.videoWidth && video.videoHeight) {
+        setVideoAspect(video.videoWidth / video.videoHeight);
+      }
+    };
+
+    video.addEventListener("loadedmetadata", update);
+    video.addEventListener("resize", update);
+    return () => {
+      video.removeEventListener("loadedmetadata", update);
+      video.removeEventListener("resize", update);
+    };
+  }, []);
   function takePhoto() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -101,7 +127,6 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
         return next;
       });
 
-      // Quick white flash so guests know the photo was taken
       setFlash(true);
       await sleep(150);
       setFlash(false);
@@ -124,153 +149,114 @@ export default function Camera({ onDone, photoCount = 4, aspect }) {
     setFacingMode((m) => (m === "user" ? "environment" : "user"));
   }
 
-  if (error) return <p style={{ color: "red" }}>Camera error: {error}</p>;
-
-  const buttonStyle = { fontSize: 22, padding: "12px 28px", margin: "0 8px" };
+  if (error) {
+    return (
+      <div className="notice error">
+        <h2>The camera isn't available</h2>
+        <p>
+          Allow camera access with the lock icon in the address bar, close any
+          other app that is using the camera, then reload this page.
+        </p>
+        <p className="detail">{error}</p>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto" }}>
-      {/* Live preview area (hidden during review, but stays mounted) */}
+    <div className="booth">
+      {/* Camera window: hidden during review, but kept mounted so the camera keeps running */}
       <div
-        style={{
-          position: "relative",
-          display: phase === "review" ? "none" : "block",
-          overflow: "hidden",
-        }}
+        className="stage"
+        style={{ display: phase === "review" ? "none" : "block" }}
       >
         <video
           ref={videoRef}
+          className="stage-video"
           autoPlay
           playsInline
           muted
-          style={{
-            width: "100%",
-            background: "#000",
-            display: "block",
-            transform: mirror ? "scaleX(-1)" : "none",
-          }}
+          style={{ transform: mirror ? "scaleX(-1)" : "none" }}
         />
+
         {/* Framing guide: shows what part of the picture ends up in the photo */}
         {aspect && (
           <div
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: "50%",
-              transform: "translateX(-50%)",
-              aspectRatio: String(aspect),
-              maxWidth: "100%",
-              boxSizing: "border-box",
-              border: "3px dashed rgba(255,255,255,0.9)",
-              boxShadow: "0 0 0 9999px rgba(0,0,0,0.45)",
-              pointerEvents: "none",
-            }}
+            className="frame-guide"
+            style={guideStyle(aspect, videoAspect)}
           />
         )}
-        {/* Countdown number */}
-        {count && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 200,
-              fontWeight: "bold",
-              color: "white",
-              textShadow: "0 0 20px rgba(0,0,0,0.7)",
-            }}
-          >
-            {count}
-          </div>
-        )}
 
-        {/* Progress label */}
         {phase === "capturing" && (
-          <div
-            style={{
-              position: "absolute",
-              top: 12,
-              left: 0,
-              right: 0,
-              color: "white",
-              fontSize: 28,
-              textShadow: "0 0 8px rgba(0,0,0,0.8)",
-            }}
-          >
+          <div className="badge">
             Photo {currentShot + 1} of {photoCount}
           </div>
         )}
 
-        {/* White flash */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "white",
-            opacity: flash ? 0.9 : 0,
-            transition: "opacity 0.15s",
-            pointerEvents: "none",
-          }}
-        />
+        {/* The key restarts the pop animation on every number */}
+        {count && (
+          <div className="countdown">
+            <span key={count}>{count}</span>
+          </div>
+        )}
+
+        <div className="flash" style={{ opacity: flash ? 0.9 : 0 }} />
       </div>
 
       <canvas ref={canvasRef} style={{ display: "none" }} />
 
-      {/* Live controls */}
+      {phase === "capturing" && (
+        <div className="dots" aria-hidden="true">
+          {Array.from({ length: photoCount }, (_, i) => (
+            <span
+              key={i}
+              className={
+                "dot" + (i === currentShot ? " now" : photos[i] ? " done" : "")
+              }
+            />
+          ))}
+        </div>
+      )}
+
       {phase === "live" && (
-        <div style={{ marginTop: 16 }}>
-          <button onClick={startSession} disabled={!ready} style={buttonStyle}>
-            {ready ? "Start" : "Starting camera..."}
+        <div className="controls">
+          <p className="hint">
+            You'll get {photoCount} photos, with a {COUNTDOWN_SECONDS}-second
+            countdown before each.
+          </p>
+          <button
+            className="primary btn-big"
+            onClick={startSession}
+            disabled={!ready}
+          >
+            {ready ? "Start photos" : "Starting camera..."}
           </button>
           {hasMultipleCameras && (
-            <button
-              onClick={switchCamera}
-              disabled={!ready}
-              style={buttonStyle}
-            >
+            <button className="quiet" onClick={switchCamera} disabled={!ready}>
               Switch camera
             </button>
           )}
         </div>
       )}
 
-      {/* Review screen */}
       {phase === "review" && (
         <div>
           <h2>Happy with your photos?</h2>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 12,
-            }}
-          >
+          <div className="review-grid">
             {photos.map((src, i) => (
-              <div key={i}>
-                <img
-                  src={src}
-                  alt={`Photo ${i + 1}`}
-                  style={{ width: "100%" }}
-                />
-                <button
-                  onClick={() => retakeOne(i)}
-                  style={{ fontSize: 16, padding: "6px 16px", marginTop: 6 }}
-                >
-                  Retake this one
+              <figure key={i}>
+                <img src={src} alt={`Photo ${i + 1}`} />
+                <button className="quiet" onClick={() => retakeOne(i)}>
+                  Retake photo {i + 1}
                 </button>
-              </div>
+              </figure>
             ))}
           </div>
-
-          <div style={{ marginTop: 20 }}>
-            <button onClick={startSession} style={buttonStyle}>
-              Retake all
+          <div className="controls">
+            <button className="primary btn-big" onClick={() => onDone(photos)}>
+              Looks good
             </button>
-            <button onClick={() => onDone(photos)} style={buttonStyle}>
-              Looks good!
+            <button className="quiet" onClick={startSession}>
+              Retake all
             </button>
           </div>
         </div>

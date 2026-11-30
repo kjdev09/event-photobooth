@@ -44,7 +44,8 @@ export default function BoothStatus() {
 
     async function request() {
       try {
-        if ("wakeLock" in navigator) lock = await navigator.wakeLock.request("screen");
+        if ("wakeLock" in navigator)
+          lock = await navigator.wakeLock.request("screen");
       } catch (err) {
         console.warn("Screen wake lock unavailable:", err);
       }
@@ -62,20 +63,20 @@ export default function BoothStatus() {
   }, []);
 
   return (
-    <div style={{ margin: "24px 0", fontSize: 14, color: "#666" }}>
+    <div className="booth-status">
       {!online && (
-        <p style={{ color: "crimson", margin: 4 }}>
-          📡 No internet. Photos are still being saved on this device.
+        <p className="warn">
+          No internet. Photos are still being saved on this device.
         </p>
       )}
       {pending > 0 && (
-        <p style={{ color: "#b26a00", margin: 4 }}>
-          ⏳ {pending} {pending === 1 ? "session is" : "sessions are"} waiting to upload.
-          They will upload automatically.
+        <p className="wait">
+          {pending} {pending === 1 ? "session is" : "sessions are"} waiting to
+          upload. They will upload automatically.
         </p>
       )}
-      <button onClick={toggleFullscreen} style={{ fontSize: 14, padding: "4px 12px" }}>
-        ⛶ Fullscreen
+      <button className="quiet" onClick={toggleFullscreen}>
+        Fullscreen
       </button>
     </div>
   );
