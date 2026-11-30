@@ -1,0 +1,33 @@
+.guest {
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: center;
+}
+.guest h1 {
+  margin-top: 12px;
+}
+.guest .lede {
+  margin: 0 auto 16px;
+  color: var(--muted);
+}
+
+/* Keep the photo short enough that the buttons show without scrolling */
+.guest .strip-img {
+  max-height: 55vh;
+}
+
+.guest-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.guest-actions button {
+  width: min(320px, 100%);
+}
+.guest-note {
+  margin: 14px auto 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
